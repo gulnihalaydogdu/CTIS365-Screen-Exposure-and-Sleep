@@ -311,15 +311,18 @@ light <- "#D5DEE6"
 #without XQuartz), it tries the other devices, so the script never stops at this step
 save_fig <- function(file, g, width, height) {
   if (grepl("\\.pdf$", file)) {
-    devices <- list(function(...) grDevices::cairo_pdf(...), "pdf")
+    #cairo_pdf is given as a function: ggsave does not know the name "cairo_pdf" as text
+    cairo <- function(filename, ...) grDevices::cairo_pdf(filename = filename, ...)
+    devices <- if (isTRUE(capabilities("cairo"))) list(cairo, "pdf") else list("pdf")
   } else {
     devices <- list("png", function(filename, ...) grDevices::png(filename, ..., type = "quartz"),
                     function(filename, ...) grDevices::png(filename, ..., type = "Xlib"))
   }
   for (d in devices) {
     ok <- tryCatch({
-      ggsave(file, g, width = width, height = height, dpi = 300, device = d)
-      TRUE
+      withCallingHandlers(ggsave(file, g, width = width, height = height, dpi = 300, device = d),
+        warning = function(w) if (grepl("cairo", conditionMessage(w), ignore.case = TRUE)) stop("Cairo unavailable"))
+      file.exists(file) && file.size(file) > 0
     }, error = function(e) FALSE)
     if (ok) return(invisible(TRUE))
   }
@@ -474,7 +477,9 @@ g5 <- ggplot(heat, aes(x = Item1, y = Item2, fill = rho)) +
   theme_paper +
   theme(panel.grid = element_blank(),
         legend.title = element_text(size = 7, vjust = 0.85),
-        legend.key.width = unit(0.8, "cm"))
+        legend.key.width = unit(0.36, "cm"))
+# Use a single row of colour keys for compatibility across ggplot2 versions.
+g5 <- g5 + guides(fill = guide_legend(nrow = 1, title.position = "top"))
 show_plot(g5)
 
 #save graphs (3.5 inches = one IEEE column)
