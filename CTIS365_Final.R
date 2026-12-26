@@ -271,6 +271,32 @@ fisher.SQ1
 fisher.SQ2
 
 
+#STEP 7b: sensitivity check without the 13 identical rows
+#they were kept in the main analysis (no student ID), so here we check whether the results change without them
+same <- duplicated(df[, c("Age", "Program_clean", "Semester", all.items)])
+u <- df[!same, ]
+nrow(u)
+
+sens <- data.frame()
+for (item in dse.items) {
+  t1 <- cor.test(u[[item]], u$SQ1, method = "spearman", exact = FALSE)
+  t2 <- cor.test(u[[item]], u$SQ2, method = "spearman", exact = FALSE)
+  sens <- rbind(sens, data.frame(Item = item, rho_SQ1 = t1$estimate, p_SQ1 = t1$p.value,
+                                 rho_SQ2 = t2$estimate, p_SQ2 = t2$p.value))
+}
+holm.u <- p.adjust(c(sens$p_SQ1, sens$p_SQ2), method = "holm")
+sens$p_SQ1_holm <- holm.u[1:9]
+sens$p_SQ2_holm <- holm.u[10:18]
+rownames(sens) <- NULL
+print(sens, digits = 2)
+write.csv(sens, "Final_outputs/sensitivity_without_identical_rows.csv", row.names = FALSE)
+
+#DSE2 groups without the identical rows
+tapply(u$SQ1 >= 4, u$DSE2, mean) * 100
+fisher.test(table(u$DSE2, u$SQ1 >= 4))$p.value
+fisher.test(table(u$DSE2, u$SQ2 >= 4))$p.value
+
+
 #STEP 8: graphs with ggplot2
 #the answers are categories, so every graph uses them as categories (factor)
 #graphs have no titles: the title is the figure caption in the report
@@ -447,9 +473,8 @@ g5 <- ggplot(heat, aes(x = Item1, y = Item2, fill = rho)) +
   ylab(NULL) +
   theme_paper +
   theme(panel.grid = element_blank(),
-        legend.title = element_text(size = 7),
-        legend.key.width = unit(0.8, "cm")) +
-  guides(fill = guide_colourbar(title.position = "top", title.hjust = 0.5))
+        legend.title = element_text(size = 7, vjust = 0.85),
+        legend.key.width = unit(0.8, "cm"))
 show_plot(g5)
 
 #save graphs (3.5 inches = one IEEE column)
@@ -513,7 +538,7 @@ g6 <- ggplot() +
   annotate("text", x = 9.3, y = 43, hjust = 0, size = 3.2, colour = "white",
            label = paste0("vs ", round(ga$percent[1]), "% of those who answered neutral")) +
   annotate("text", x = 9.3, y = 26, hjust = 0, size = 3.2, colour = "white", lineheight = 1,
-           label = paste0("Also for items that describe\nonly a behaviour:\nrho = ", beh.range, ", all p < 0.05")) +
+           label = paste0("Also positive for items that\ndescribe only a behaviour\n(rho = ", beh.range, ")")) +
   annotate("text", x = 9.3, y = 11, hjust = 0, size = 3.1, fontface = "italic", colour = "#B9D3E6",
            label = "association, not causation") +
   scale_x_continuous(limits = c(0, 12.8), expand = c(0, 0)) +

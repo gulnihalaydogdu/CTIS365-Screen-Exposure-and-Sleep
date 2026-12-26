@@ -8,7 +8,7 @@ We analyzed an open survey of 105 university students in R to see whether screen
 
 ## Key findings
 - Among students who strongly agreed that they use their device until close to bedtime, **77%** reported waking up tired. In the neutral group the share was **9%** (Fisher's exact test, p < 0.001).
-- Every screen-exposure item was positively correlated with the two sleep items. This includes the five items that describe only a behavior and do not mention sleep (Spearman ρ = 0.19 to 0.51, all Holm-adjusted p < 0.05).
+- Every screen-exposure item was positively correlated with the two sleep items. This includes the five items that describe only a behavior and do not mention sleep (Spearman ρ = 0.19 to 0.51). Without the 13 identical rows in the data, all correlations stay positive, but the weakest behavior-only ones are no longer clearly significant.
 - Poor sleep was also related to lower learning focus.
 - These results show associations, not causation.
 
