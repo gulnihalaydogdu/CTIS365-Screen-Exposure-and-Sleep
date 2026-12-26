@@ -1,0 +1,211 @@
+\documentclass[conference]{IEEEtran}
+% CTIS 365 - Term Project (Final)
+% Built on the official IEEE conference template (IEEEtran.cls, template version 6/27/2024)
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{textcomp}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{Digital Screen Exposure and Sleep Quality\\among University Students}
+
+\author{\IEEEauthorblockN{Özüm Beril Kılıç}
+\IEEEauthorblockA{\textit{Dept. of Information Systems} \\ \textit{and Technologies} \\
+\textit{Bilkent University}\\
+Ankara, Türkiye}
+\and
+\IEEEauthorblockN{Tunahan Akkuş}
+\IEEEauthorblockA{\textit{Dept. of Information Systems} \\ \textit{and Technologies} \\
+\textit{Bilkent University}\\
+Ankara, Türkiye}
+\and
+\IEEEauthorblockN{Gülnihal Aydoğdu}
+\IEEEauthorblockA{\textit{Dept. of Information Systems} \\ \textit{and Technologies} \\
+\textit{Bilkent University}\\
+Ankara, Türkiye}
+}
+
+\maketitle
+
+\begin{abstract}
+Smartphones, laptops and social media are part of the daily routine of university students. Many studies have shown a connection between heavy or late-night screen use and trouble sleeping, but the findings are not uniform. This paper examines the relationship between self-reported digital screen exposure and self-reported sleep quality in an open dataset of 105 university students and compares the results with published studies from Türkiye. Because the questionnaire answers are five-point ratings, they were treated as categorical data: the analysis uses frequencies, medians, Spearman rank correlations, a diverging Likert chart, a mosaic plot, lollipop charts and a heatmap, all produced in R. All screen-exposure items were positively associated with the two sleep items, including the five items that describe only a behavior and do not mention sleep ($\rho = 0.19$ to $0.51$, all Holm-adjusted $p < 0.05$). Using the conventional Likert coding assumption, 77\% of students who strongly agreed that they use their device until close to bedtime reported waking up tired, compared with 9\% of those who gave a neutral answer. The results agree with most Turkish studies, but they describe associations, not causation.
+\end{abstract}
+
+\begin{IEEEkeywords}
+screen exposure, sleep quality, university students, Likert data, Spearman correlation, R
+\end{IEEEkeywords}
+
+\section{Introduction}
+Students at universities use digital devices for academic work, entertainment, social communication and daily services. Screen habits may carry over into the evening, and workload, stress, schedules and housing conditions can also affect sleep. Given these overlapping influences, it is too strong a statement to claim that ``more screen time leads to worse sleep.'' The aim is to find a pattern in a given data set, present it clearly and interpret it carefully.
+
+This topic is of great importance in Türkiye. According to the Turkish Statistical Institute, 92.3\% of people aged 16--74 used the internet in 2026 \cite{tuik}. This figure is not a measure of students' sleep or smartphone screen hours, but it does provide a national context for digital use. Research from Turkish universities \cite{celebi,dagdelen,karahan} provides useful points of comparison with our chosen international dataset.
+
+The main research question is: Is there a correlation between self-reported digital screen exposure and poorer self-reported sleep quality in university students? The project also poses the following questions: (1) What is the distribution of responses to individual screen exposure and sleep questions? (2) What are the differences in response for sleep quality among students with different levels of bedtime device use? (3) Are the patterns consistent across different exposure items? (4) How do the descriptive findings compare with studies published in Türkiye?
+
+We do not claim that our sample is representative of all young people in Türkiye. The goal is to generate clear, reproducible and well-labeled statistics and visualizations from the available data.
+
+\section{Related Work}
+The literature makes a strong case for the study of screen-related behavior and sleep, but also illustrates why measurement and study design are important. Previous reviews have focused mainly on children or adolescents, whereas our own analysis focuses on university students, and so results should not be transferred between age groups without qualification.
+
+Hale and Guan \cite{hale} published a review of 67 studies examining screen time and sleep in school-aged children and adolescents. In their review they said that most studies found at least one adverse association, especially shorter sleep duration or later bedtimes. They also pointed out limitations, such as the fact that self-reports may be inaccurate and that it is difficult to establish causation. Studies examining portable device access or use at bedtime among people aged 6--19 years have been synthesized by Carter et al. \cite{carter}, who reported associations with inadequate sleep, poor sleep quality and daytime sleepiness. These findings are relevant background, not estimates for university students.
+
+A common reference for sleep measurement is the Pittsburgh Sleep Quality Index (PSQI), introduced by Buysse et al. \cite{buysse}. The instrument measures various aspects of sleep over a period of about a month. In this project, the open dataset only uses two sleep-quality questionnaire items, so its values should not be referred to as a PSQI score or as a clinical diagnosis. We reviewed the publications based on PSQI to understand the definitions of sleep quality used by other researchers, rather than claiming direct comparability with our dataset.
+
+The issue is locally relevant, with evidence from Türkiye. Çelebi \cite{celebi} evaluated 247 midwifery students and detected a significant positive correlation between smartphone addiction scale scores and PSQI scores. Dağdelen and Bahadır \cite{dagdelen} studied 136 Generation Z undergraduates and found a weak association between higher scores of social-media addiction and lower sleep quality after adjustment. In a study of 408 university students, Karahan, Ağadayı, and Alagöz \cite{karahan} found high rates of poor sleep quality, especially in those who were classified as having problematic smartphone use. It is not a new issue for Türkiye. More than a decade ago, Demirci, Akgönül and Akpınar \cite{demirci} studied 319 students at Süleyman Demirel University and found positive correlations between smartphone-addiction scores and some sleep-quality component scores.
+
+Importantly, Turkish research is not totally homogeneous. Günara and Ertekin \cite{gunara} studied 215 medical students with 7-day digital wellbeing screen time and PSQI scores. PSQI score showed no association with weekly smartphone screen time, but a weak positive association between a higher monthly mobile-data allowance and worse sleep. This contradictory finding helps to frame a more useful question: is the form and timing of screen-related behavior more important than a single overall amount?
+
+\section{Data and Methods}
+
+\subsection{Dataset}
+The dataset is ``Digital Screen Exposure, Sleep Quality, and Learning Focus among University Students,'' published on Zenodo in July 2026 by Setiawan et al. from Binus University, Indonesia \cite{setiawan}. According to the repository, it contains anonymized survey responses from 105 university students collected through a questionnaire in Google Forms using purposive sampling. There are three demographic variables (age group, study program and semester) and 15 five-point Likert items: 9 items on digital screen exposure (DSE), 2 on sleep quality (SQ) and 4 on learning focus (LF). The record is released under a Creative Commons Attribution 4.0 license and can therefore be reused for a course project, provided that the original creators are cited.
+
+It is an international, non-Turkish dataset. It was selected because the individual-level responses are openly available, whereas the Turkish studies reviewed mostly report published results and not downloadable raw records. As the assignment favors national data, we compare our findings with the academic literature in Türkiye in Section~\ref{sec:discussion}.
+
+To verify the meaning of the answer codes, we checked the Zenodo record and the Excel file. The record states that the items are measured on a five-point Likert scale but does not publish the labels of the answer options, and the Excel file contains only the numeric codes. All items are statements that the respondent agrees or disagrees with (for example, ``I often wake up tired''), which is the format of a Likert scale \cite{likert}. We therefore assume the conventional coding \cite{standrews}: 1~=~strongly disagree, 2~=~disagree, 3~=~neutral, 4~=~agree and 5~=~strongly agree. Under this assumption, a higher code indicates more screen exposure or sleep difficulty. The items are self-ratings, not measured screen time hours or a clinical sleep score such as the PSQI.
+
+\subsection{Data Cleaning and Preparation}
+After the Excel file was read into R, the long Indonesian column names were replaced with short item codes. No missing values and no values outside the range 1--5 were found. Thirteen rows have the same answers to every question as some other row; since the dataset has no student ID, there is no way to prove these are duplicate submissions, so all 105 respondents were retained.
+
+The main cleaning step was on the study program variable. Students typed their program by hand, so the same program appeared in many forms, e.g. ``BIT'', ``bit'' and ``Business Information Technology'', or ``cs'', ``Computer Sciencd'' and ``Computer Science''. These 40 different spellings were matched to 8 categories. Programs with only one student each were grouped as ``Other'', and the entry ``S1'', which only means ``undergraduate'', was coded as ``Not specified''.
+
+\begin{table}[!t]
+\caption{Questionnaire Items, Answer Frequencies and Categorical Summaries ($n = 105$)}
+\label{tab:items}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{l >{\raggedright\arraybackslash}p{1.32in} ccccc ccc}
+\hline
+\textbf{Item} & \textbf{Statement (English translation)} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{Md} & \textbf{Mo} & \textbf{Agr.}\\
+\hline
+\multicolumn{10}{l}{\textit{Digital screen exposure}}\\
+DSE1 & Long device use before bed & 0 & 2 & 25 & 31 & 47 & 4 & 5 & 74\\
+DSE2 & Device use close to bedtime & 0 & 0 & 23 & 29 & 53 & 5 & 5 & 78\\
+DSE3 & Device use makes falling asleep difficult & 8 & 11 & 30 & 27 & 29 & 4 & 3 & 53\\
+DSE4 & Check social media or chats before bed & 2 & 4 & 25 & 30 & 44 & 4 & 5 & 70\\
+DSE5 & Use devices in bed & 2 & 0 & 22 & 30 & 51 & 4 & 5 & 77\\
+DSE6 & Screen light causes tired eyes before bed & 1 & 5 & 28 & 29 & 42 & 4 & 5 & 68\\
+DSE7 & Stay up late due to device use & 3 & 3 & 33 & 26 & 40 & 4 & 5 & 63\\
+DSE8 & Night device use affects sleep duration & 3 & 6 & 28 & 29 & 39 & 4 & 5 & 65\\
+DSE9 & Pre-bed device use is a daily habit & 1 & 0 & 28 & 32 & 44 & 4 & 5 & 72\\
+\multicolumn{10}{l}{\textit{Sleep quality}}\\
+SQ1 & Wake up tired or unrefreshed & 8 & 4 & 36 & 20 & 37 & 4 & 5 & 54\\
+SQ2 & Less restful sleep after pre-bed device use & 9 & 8 & 36 & 21 & 31 & 3 & 3 & 50\\
+\multicolumn{10}{l}{\textit{Learning focus}}\\
+LF1 & Difficulty concentrating due to lack of sleep & 2 & 12 & 31 & 21 & 39 & 4 & 5 & 57\\
+LF2 & Sleepy or lose focus in class & 6 & 9 & 35 & 25 & 30 & 4 & 3 & 52\\
+LF3 & Reduced study productivity due to lack of sleep & 1 & 9 & 33 & 28 & 34 & 4 & 5 & 59\\
+LF4 & Difficulty understanding material when sleep deprived & 2 & 9 & 30 & 24 & 40 & 4 & 5 & 61\\
+\hline
+\multicolumn{10}{p{3.3in}}{\scriptsize Columns 1--5: number of students choosing each answer (1 = strongly disagree, 5 = strongly agree, assumed). Md = median, Mo = mode, Agr. = percentage answering 4 or 5.}
+\end{tabular}
+\end{table}
+
+\subsection{Analysis}
+All data preparation, statistics and graphs were produced in R and RStudio with the packages readxl, plyr, tidyr and ggplot2. The original Excel file was not modified; the cleaned data are saved separately as a CSV file.
+
+Because the answers are ratings and not measured quantities, they were treated as ordered categories \cite{standrews}. Each item is therefore summarized only with statistics that suit categories: the frequency of each answer, the median, the mode and the percentage of students who agreed (Table~\ref{tab:items}). Statistics that repeat other columns or assume equal distances between the codes were not reported: range and IQR (already given by the answer frequencies), variance (the square of the standard deviation), and the mean, standard deviation, skewness and kurtosis. Associations were measured with the Spearman correlation ($\rho$), which works with ranks: the scores were ranked (tied scores get the mean rank) and the Pearson formula was applied to the ranks. The result was checked against R's built-in \texttt{cor()} function, and \texttt{cor.test()} gave the $p$-value of each correlation. Because 18 screen--sleep correlations were tested together, the $p$-values were adjusted with the Holm method \cite{holm}. The DSE2 groups were compared with Fisher's exact test, which suits small cell counts. DSE3, DSE6, DSE7 and DSE8 already mention sleep or tiredness, so their link with the sleep items is partly built into the wording; as a check, the five behavior-only items (DSE1, DSE2, DSE4, DSE5, DSE9) are reported separately.
+
+For the visualizations we chose graphs that are suitable for categorical data: a diverging stacked bar (Likert) chart for the answer distributions, lollipop charts for single values per category, a mosaic plot for two categorical variables and a heatmap for a correlation matrix. All graphs use one soft color scale (red for disagree, grey for neutral, blue for agree).
+
+\section{Results}
+
+\subsection{Response Distributions}
+Table~\ref{tab:items} and Fig.~\ref{fig:likert} show the answers to every item. This sample had a high level of screen exposure: between 53\% and 78\% of students agreed with each screen item. DSE2 (device use close to bedtime) has the highest agreement (78\%) with a median and mode of 5, and no student chose 1 or 2 for it. DSE5 (using devices in bed) follows with 77\%. DSE3 (device use makes it difficult to fall asleep) has the lowest agreement (53\%) and its most common answer is the neutral 3.
+
+The sleep items are more spread out: 54\% agreed with SQ1 (waking up tired) and 50\% with SQ2 (less restful sleep), and both have a large neutral group. While most students report frequent device use before sleep, sleep problems vary more from student to student.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{Figure1_likert.pdf}
+\caption{Answers to the nine screen-exposure items (DSE) and the two sleep items (SQ). Bars to the right of 0 are agree answers, to the left disagree answers; the neutral answer is split around 0. Numbers on the right: percentage who agreed (4 or 5).}
+\label{fig:likert}
+\end{figure}
+
+\subsection{Sample Profile}
+Most respondents were 19--20 years old (70 students, 66.7\%; 21--22: 28.6\%; under 18: 4.8\%) and in semester 3--4 (72 students, 68.6\%; 5--6: 21.0\%; 1--2: 5.7\%; 7--8+: 4.8\%). Fig.~\ref{fig:programs} shows the study programs after cleaning. More than a third of the students study Business Information Technology (36.2\%), followed by Management, Digital Business and Computer Science.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{Figure2_lollipop_programs.pdf}
+\caption{Number of students in each study program after the 40 different spellings were matched to 8 categories.}
+\label{fig:programs}
+\end{figure}
+
+\subsection{Screen Exposure and Sleep}
+All Spearman correlations between the screen items and the sleep items are positive (Fig.~\ref{fig:spearman}): students who report more screen use before bed also tend to report more sleep problems. The four items that mention sleep or tiredness (grey) have the highest values ($\rho = 0.58$ to $0.71$), partly because of their wording. The behavior-only items (blue) are weaker but still positive and significant ($\rho = 0.34$ to $0.51$ with SQ1, $0.19$ to $0.42$ with SQ2; Holm-adjusted $p < 0.05$, borderline only for DSE5--SQ2, $p = 0.0498$). So the association does not come only from the wording.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{Figure3_lollipop_spearman.pdf}
+\caption{Spearman correlation of each screen-exposure item with the two sleep items, sorted by the correlation with SQ1. Grey: items whose wording already mentions sleep or tiredness; blue: items that describe only a behavior.}
+\label{fig:spearman}
+\end{figure}
+
+\subsection{Sleep by Bedtime Device Use}
+Students were grouped by their answer to DSE2 (``I use my device until close to bedtime''), which only describes a behavior. No one chose 1 or 2, so there are three groups (3, 4 and 5). Fig.~\ref{fig:mosaic} compares the groups with a mosaic plot: the width of each column is proportional to the number of students in the group and the height of each box is the share of each sleep answer inside the group.
+
+Sleep problems increase with bedtime device use. In the DSE2~=~3 group ($n = 23$), almost all students chose the neutral answer for both sleep items, and only 8.7\% agreed that they wake up tired. In the DSE2~=~4 group ($n = 29$) this share is 48.3\%, and in the DSE2~=~5 group ($n = 53$) it is 77.4\%, with a median of 5. The pattern is similar for SQ2 (8.7\%, 55.2\% and 64.2\%). The group differences are significant (Fisher's exact test, $p < 0.001$ for both items), and since DSE2 describes only a behavior, they are not caused by the wording overlap. The widest column also shows that half of the sample reports the highest level of bedtime device use.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{Figure4_mosaic.pdf}
+\caption{Mosaic plot of DSE2 (device use close to bedtime) and the two sleep items. Column width shows the size of each DSE2 group; box height shows the share of each sleep answer within the group.}
+\label{fig:mosaic}
+\end{figure}
+
+\subsection{Sleep and Learning Focus}
+As an additional result in this phase, the sleep items were compared with the four learning-focus items (Fig.~\ref{fig:heatmap}). All correlations are positive and moderate to strong. The strongest sleep--focus correlation is between SQ1 and LF2 (``I easily feel sleepy or lose focus in class'', $\rho = 0.73$), and the two sleep items are strongly related to each other ($\rho = 0.76$). Students who report poor sleep therefore also tend to report more difficulty in concentrating and studying.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{Figure5_heatmap.pdf}
+\caption{Heatmap of the Spearman correlations between the sleep items (SQ) and the learning-focus items (LF). Only the lower triangle is shown because the matrix is symmetric.}
+\label{fig:heatmap}
+\end{figure}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{Graphical_abstract.pdf}
+\caption{Graphical abstract of the study: the data and method (left), the share of students who agreed that they wake up tired in each answer group of DSE2, device use close to bedtime (middle), and the key finding (right).}
+\label{fig:ga}
+\end{figure*}
+
+\section{Discussion}\label{sec:discussion}
+The results answer the main research question: in this sample, more self-reported screen exposure goes together with poorer self-reported sleep quality. This agrees with the reviews of Hale and Guan \cite{hale} and Carter et al. \cite{carter} and with most of the Turkish studies. Çelebi \cite{celebi}, Karahan et al. \cite{karahan} and Demirci et al. \cite{demirci} also found that students with higher smartphone use or addiction scores reported worse sleep, and Dağdelen and Bahadır \cite{dagdelen} found a weaker but similar association for social media addiction.
+
+The Turkish study that did not find an association, Günara and Ertekin \cite{gunara}, is also useful for interpreting our results. They used measured weekly screen time instead of self-ratings and found no link with sleep quality. In our data, the items that describe only how much or when the device is used (DSE1, DSE2, DSE4, DSE5, DSE9) have weaker correlations than the items that describe its effect on sleep or tiredness (DSE3, DSE6, DSE7, DSE8), as the two colors in Fig.~\ref{fig:spearman} show. This suggests that students' own perception that their device use affects their sleep may explain part of the association, rather than the amount of use alone. It supports the question raised in Section~II: the form and timing of screen use may matter more than a single overall amount.
+
+The dataset description states that the original authors used Pearson correlation and linear regression \cite{setiawan}. In this paper the answers were treated as categories, and Spearman correlation, frequencies and a mosaic plot were used instead, because the distance between two answer codes (for example, between ``agree'' and ``strongly agree'') is not a measured quantity.
+
+The sample was small, self-reported, and purposive. The answer labels of the scale are not provided in the dataset; there is no measured screen time or clinical sleep score, and some screen items overlap with sleep in the wording; this was handled by reporting the behavior-only items separately. The findings describe the sample and are not generalizable to students in Türkiye. Correlation does not imply causation: students who sleep badly may also use their phone more in bed, or a third factor such as stress may affect both.
+
+\section{Conclusion}
+This project prepared and analyzed an open survey of 105 university students using only R and RStudio. After cleaning the data and matching the study program spellings, the answers were analyzed as categorical data with frequencies, Spearman correlations, a Likert chart, a mosaic plot, lollipop charts and a heatmap. Most students reported frequent device use before bed, and those who reported the most bedtime device use also reported the most sleep problems. Poor sleep was in turn related to lower learning focus. Fig.~\ref{fig:ga} summarizes the study as a graphical abstract. These patterns agree with most of the Turkish literature. Future work could use a Turkish sample, measured screen time and a validated sleep scale such as the PSQI to test whether the association remains when screen use is measured objectively.
+
+%\IEEEtriggeratref{4}
+\begin{thebibliography}{00}
+\bibitem{tuik} Turkish Statistical Institute (TURKSTAT), ``Survey on Information and Communication Technology (ICT) Usage in Households and by Individuals, 2026,'' Aug. 5, 2026. [Online]. Available: \url{https://veriportali.tuik.gov.tr/en/press/58006}. [Accessed: Oct. 24, 2026].
+\bibitem{celebi} E. Çelebi, ``Level of smartphone addiction, sleep quality and affecting factors in university students: A cross-sectional study,'' \textit{Türkiye Klinikleri Journal of Nursing Sciences}, vol. 15, no. 3, pp. 831--840, 2023, doi: 10.5336/nurses.2023-95500.
+\bibitem{dagdelen} H. Yaman Dağdelen and Z. Bahadır, ``Relationship between social media addiction, sleep quality, and occupational balance among Generation Z university students,'' \textit{BMC Public Health}, vol. 26, art. 2315, 2026, doi: 10.1186/s12889-026-27812-4.
+\bibitem{karahan} S. Karahan, E. Ağadayı, and Y. Alagöz, ``Association of problematic smartphone use with sleep quality and hygiene: A study in university students,'' \textit{Journal of Turkish Sleep Medicine}, vol. 13, no. 3, pp. 140--146, 2026, doi: 10.4274/jtsm.galenos.2026.82653.
+\bibitem{hale} L. Hale and S. Guan, ``Screen time and sleep among school-aged children and adolescents: A systematic literature review,'' \textit{Sleep Medicine Reviews}, vol. 21, pp. 50--58, 2015, doi: 10.1016/j.smrv.2014.07.007.
+\bibitem{carter} B. Carter, P. Rees, L. Hale, D. Bhattacharjee, and M. S. Paradkar, ``Association between portable screen-based media device access or use and sleep outcomes: A systematic review and meta-analysis,'' \textit{JAMA Pediatrics}, vol. 170, no. 12, pp. 1202--1208, 2016, doi: 10.1001/jamapediatrics.2016.2341.
+\bibitem{buysse} D. J. Buysse, C. F. Reynolds III, T. H. Monk, S. R. Berman, and D. J. Kupfer, ``The Pittsburgh Sleep Quality Index: A new instrument for psychiatric practice and research,'' \textit{Psychiatry Research}, vol. 28, no. 2, pp. 193--213, 1989, doi: 10.1016/0165-1781(89)90047-4.
+\bibitem{demirci} K. Demirci, M. Akgönül, and A. Akpinar, ``Relationship of smartphone use severity with sleep quality, depression, and anxiety in university students,'' \textit{Journal of Behavioral Addictions}, vol. 4, no. 2, pp. 85--92, 2015, doi: 10.1556/2006.5.2015.010.
+\bibitem{gunara} Ü. Günara and Y. H. Ertekin, ``The association between digital wellbeing application data and sleep quality in medical faculty students: A cross-sectional study,'' \textit{BMC Primary Care}, 2026, doi: 10.1186/s12875-026-03558-1.
+\bibitem{setiawan} D. Setiawan, C. A. Z. Suhendri, C. A. Richards, and I W. G. Perdana, ``Digital Screen Exposure, Sleep Quality, and Learning Focus among University Students,'' Zenodo, dataset, ver. 1, Jul. 3, 2026, doi: 10.5281/zenodo.21152421. [Online]. Available: \url{https://zenodo.org/records/21152421}. [Accessed: Dec. 26, 2026].
+\bibitem{likert} R. Likert, ``A technique for the measurement of attitudes,'' \textit{Archives of Psychology}, vol. 22, no. 140, pp. 1--55, 1932.
+\bibitem{standrews} University of St Andrews, ``Analysing Likert scale/type data,'' Mathematics and Statistics Support. [Online]. Available: \url{https://www.st-andrews.ac.uk/media/ceed/students/mathssupport/Likert.pdf}. [Accessed: Dec. 26, 2026].
+\bibitem{holm} S. Holm, ``A simple sequentially rejective multiple test procedure,'' \textit{Scandinavian Journal of Statistics}, vol. 6, no. 2, pp. 65--70, 1979.
+\end{thebibliography}
+
+\end{document}
