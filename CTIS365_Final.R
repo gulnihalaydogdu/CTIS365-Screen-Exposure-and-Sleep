@@ -8,27 +8,15 @@
 cat("\014")
 rm(list = ls())
 
-#install any missing package (only the first time)
-packages <- c("readxl", "plyr", "tidyr", "ggplot2")
-missing <- packages[!(packages %in% rownames(installed.packages()))]
-if (length(missing) > 0) install.packages(missing)
+#first time only: install.packages(c("readxl", "plyr", "tidyr", "ggplot2"))
 
 library(readxl)
 library(plyr)
 library(tidyr)
 library(ggplot2)
 
-#tested with ggplot2 3.3.6, 3.4.4 and 4.0.1
-#if even a simple ggplot fails, update the packages: update.packages(ask = FALSE), then restart R
-cat("R", R.version$major, ".", R.version$minor, " | ggplot2 ", as.character(packageVersion("ggplot2")), "\n", sep = "")
-
-#in RStudio, use the folder of this script as the working directory
-if (requireNamespace("rstudioapi", quietly = TRUE) && rstudioapi::isAvailable()) {
-  try(setwd(dirname(rstudioapi::getSourceEditorContext()$path)), silent = TRUE)
-}
-if (!file.exists("Research M Project - Calon Crazy Rich (Responses).xlsx")) {
-  stop("Excel file not found: put it in the same folder as this script and set the working directory there.")
-}
+#prints version information about R, OS and attached packages
+sessionInfo(package = NULL)
 
 dir.create("Final_outputs", showWarnings = FALSE)
 
@@ -79,7 +67,7 @@ main.items <- c(dse.items, sq.items)
 #DSE6 is included because "tired eyes" is a kind of tiredness
 #the other items (DSE1, DSE2, DSE4, DSE5, DSE9) describe only a behaviour
 sleep.worded <- c("DSE3", "DSE6", "DSE7", "DSE8")
-behaviour.items <- setdiff(dse.items, sleep.worded)
+behaviour.items <- c("DSE1", "DSE2", "DSE4", "DSE5", "DSE9")
 
 #the dataset gives only the codes 1-5; the labels are the conventional Likert labels (assumed)
 likert.labels <- c("Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree")
@@ -171,7 +159,7 @@ find_mode <- function(x) {
 }
 
 describe <- function(x) {
-  f <- sapply(1:5, function(a) sum(x == a))
+  f <- c(sum(x == 1), sum(x == 2), sum(x == 3), sum(x == 4), sum(x == 5))
   data.frame(f1 = f[1], f2 = f[2], f3 = f[3], f4 = f[4], f5 = f[5],
              Median = median(x),
              Mode = find_mode(x)[1],
@@ -209,13 +197,12 @@ for (item in dse.items) {
                                  rho_SQ1 = spearman(df[[item]], df$SQ1),
                                  rho_SQ2 = spearman(df[[item]], df$SQ2)))
 }
-#significance test of each correlation (cor.test gives the same rho and its p-value)
-#18 tests are done at once, so the p-values are adjusted with the Holm method
-corr$p_SQ1 <- sapply(dse.items, function(i) cor.test(df[[i]], df$SQ1, method = "spearman", exact = FALSE)$p.value)
-corr$p_SQ2 <- sapply(dse.items, function(i) cor.test(df[[i]], df$SQ2, method = "spearman", exact = FALSE)$p.value)
-holm <- p.adjust(c(corr$p_SQ1, corr$p_SQ2), method = "holm")
-corr$p_SQ1_holm <- holm[1:9]
-corr$p_SQ2_holm <- holm[10:18]
+#hypothesis test of each correlation (week 9): H0: rho = 0, H1: rho != 0, two-tailed, alpha = .05
+#the correlation is significant if its size is equal to or larger than the critical value in the table
+#n = 105 -> df = n - 2 = 103; the table gives df = 100 (closest smaller df): critical r = 0.195
+r.crit <- 0.195
+corr$Significant_SQ1 <- abs(corr$rho_SQ1) >= r.crit
+corr$Significant_SQ2 <- abs(corr$rho_SQ2) >= r.crit
 corr$Wording <- ifelse(corr$Item %in% sleep.worded, "mentions sleep or tiredness", "behaviour only")
 print(corr, digits = 2)
 write.csv(corr, "Final_outputs/spearman_screen_sleep.csv", row.names = FALSE)
@@ -223,7 +210,7 @@ write.csv(corr, "Final_outputs/spearman_screen_sleep.csv", row.names = FALSE)
 #sensitivity check: do the items that describe only a behaviour also go together with poor sleep?
 beh <- corr[corr$Item %in% behaviour.items, ]
 range(c(beh$rho_SQ1, beh$rho_SQ2))
-max(c(beh$p_SQ1_holm, beh$p_SQ2_holm))
+min(c(beh$rho_SQ1, beh$rho_SQ2)) >= r.crit   #FALSE: the smallest one (DSE5-SQ2) is just below 0.195
 range(c(corr$rho_SQ1, corr$rho_SQ2)[corr$Item %in% sleep.worded])
 
 #correlations between the sleep and learning-focus items (for the heatmap)
@@ -263,12 +250,8 @@ write.csv(groups, "Final_outputs/sleep_by_DSE2_group.csv", row.names = FALSE)
 table(df$DSE2, df$SQ1)
 table(df$DSE2, df$SQ2)
 
-#is the share of "agree" different between the DSE2 groups?
-#fisher's exact test is used because some cells of the 3 x 2 table are very small (2 students)
-fisher.SQ1 <- fisher.test(table(df$DSE2, df$SQ1 >= 4))$p.value
-fisher.SQ2 <- fisher.test(table(df$DSE2, df$SQ2 >= 4))$p.value
-fisher.SQ1
-fisher.SQ2
+#DSE2 itself is significantly correlated with both sleep items (see STEP 6)
+corr[corr$Item == "DSE2", ]
 
 
 #STEP 7b: sensitivity check without the 13 identical rows
@@ -277,24 +260,26 @@ same <- duplicated(df[, c("Age", "Program_clean", "Semester", all.items)])
 u <- df[!same, ]
 nrow(u)
 
+#n = 92 -> df = 90: critical r = 0.205 (two-tailed, alpha = .05)
+r.crit.u <- 0.205
 sens <- data.frame()
 for (item in dse.items) {
-  t1 <- cor.test(u[[item]], u$SQ1, method = "spearman", exact = FALSE)
-  t2 <- cor.test(u[[item]], u$SQ2, method = "spearman", exact = FALSE)
-  sens <- rbind(sens, data.frame(Item = item, rho_SQ1 = t1$estimate, p_SQ1 = t1$p.value,
-                                 rho_SQ2 = t2$estimate, p_SQ2 = t2$p.value))
+  sens <- rbind(sens, data.frame(Item = item,
+                                 rho_SQ1 = spearman(u[[item]], u$SQ1),
+                                 rho_SQ2 = spearman(u[[item]], u$SQ2)))
 }
-holm.u <- p.adjust(c(sens$p_SQ1, sens$p_SQ2), method = "holm")
-sens$p_SQ1_holm <- holm.u[1:9]
-sens$p_SQ2_holm <- holm.u[10:18]
-rownames(sens) <- NULL
+sens$Significant_SQ1 <- abs(sens$rho_SQ1) >= r.crit.u
+sens$Significant_SQ2 <- abs(sens$rho_SQ2) >= r.crit.u
 print(sens, digits = 2)
 write.csv(sens, "Final_outputs/sensitivity_without_identical_rows.csv", row.names = FALSE)
 
 #DSE2 groups without the identical rows
-tapply(u$SQ1 >= 4, u$DSE2, mean) * 100
-fisher.test(table(u$DSE2, u$SQ1 >= 4))$p.value
-fisher.test(table(u$DSE2, u$SQ2 >= 4))$p.value
+for (g in c(3, 4, 5)) {
+  sub <- u[u$DSE2 == g, ]
+  cat("DSE2 =", g, " n =", nrow(sub),
+      " SQ1 agree % =", round(sum(sub$SQ1 >= 4) / nrow(sub) * 100, 1),
+      " SQ2 agree % =", round(sum(sub$SQ2 >= 4) / nrow(sub) * 100, 1), "\n")
+}
 
 
 #STEP 8: graphs with ggplot2
@@ -306,34 +291,6 @@ names(soft) <- likert.labels
 blue  <- "#5B8DB8"
 grey  <- "#A9A9A9"
 light <- "#D5DEE6"
-
-#saves a graph; if the first graphics device fails on this computer (for example cairo on a Mac
-#without XQuartz), it tries the other devices, so the script never stops at this step
-save_fig <- function(file, g, width, height) {
-  if (grepl("\\.pdf$", file)) {
-    #cairo_pdf is given as a function: ggsave does not know the name "cairo_pdf" as text
-    cairo <- function(filename, ...) grDevices::cairo_pdf(filename = filename, ...)
-    devices <- if (isTRUE(capabilities("cairo"))) list(cairo, "pdf") else list("pdf")
-  } else {
-    devices <- list("png", function(filename, ...) grDevices::png(filename, ..., type = "quartz"),
-                    function(filename, ...) grDevices::png(filename, ..., type = "Xlib"))
-  }
-  for (d in devices) {
-    ok <- tryCatch({
-      withCallingHandlers(ggsave(file, g, width = width, height = height, dpi = 300, device = d),
-        warning = function(w) if (grepl("cairo", conditionMessage(w), ignore.case = TRUE)) stop("Cairo unavailable"))
-      file.exists(file) && file.size(file) > 0
-    }, error = function(e) FALSE)
-    if (ok) return(invisible(TRUE))
-  }
-  message("Could not save ", file, ": please update R and ggplot2")
-}
-
-#shows a graph in the Plots pane; if the pane fails (e.g. too small), the script still goes on
-#and the graph is still saved to Final_outputs with ggsave
-show_plot <- function(g) {
-  tryCatch(print(g), error = function(e) message("Plot not shown on screen (", conditionMessage(e), "), it is still saved to Final_outputs"))
-}
 
 #the figures are made 3.5 inches wide = one column of the IEEE two-column paper
 theme_paper <- theme_bw(base_size = 9) +
@@ -348,7 +305,8 @@ theme_paper <- theme_bw(base_size = 9) +
 #disagree answers go to the left of 0, agree answers to the right, neutral is split in the middle
 div <- data.frame()
 for (item in main.items) {
-  p <- sapply(1:5, function(a) sum(df[[item]] == a)) / nrow(df) * 100
+  x <- df[[item]]
+  p <- c(sum(x == 1), sum(x == 2), sum(x == 3), sum(x == 4), sum(x == 5)) / nrow(df) * 100
   left <- c(-p[1] - p[2] - p[3] / 2, -p[2] - p[3] / 2, -p[3] / 2, p[3] / 2, p[3] / 2 + p[4])
   div <- rbind(div, data.frame(Item = item, Answer = likert.labels,
                                xmin = left, xmax = left + p,
@@ -373,7 +331,7 @@ g1 <- ggplot(div) +
   guides(fill = guide_legend(nrow = 2)) +
   theme_paper +
   theme(panel.grid.major.y = element_blank())
-show_plot(g1)
+print(g1)
 
 #figure 2: lollipop chart of the study programs after cleaning
 prog <- data.frame(table(df$Program_clean))
@@ -391,7 +349,7 @@ g2 <- ggplot(prog, aes(x = Program, y = f)) +
   ylab("Number of students") +
   theme_paper +
   theme(panel.grid.major.y = element_blank())
-show_plot(g2)
+print(g2)
 
 #figure 3: lollipop chart of the spearman correlations, sorted, sleep-worded items marked
 corr.long <- pivot_longer(corr, cols = c("rho_SQ1", "rho_SQ2"),
@@ -414,7 +372,7 @@ g3 <- ggplot(corr.long, aes(x = Item, y = rho)) +
   ylab("Spearman rho") +
   theme_paper +
   theme(panel.grid.major.y = element_blank(), panel.spacing = unit(0.4, "cm"))
-show_plot(g3)
+print(g3)
 
 #figure 4: mosaic plot of DSE2 and the sleep items
 #the width of each column = share of students in the DSE2 group
@@ -453,13 +411,13 @@ g4 <- ggplot(mosaic) +
   scale_fill_manual(values = soft) +
   scale_x_continuous(breaks = x.lab$x_middle, labels = paste0(x.lab$DSE2, "\n(n=", x.lab$n, ")"),
                      expand = c(0, 0)) +
-  scale_y_continuous(labels = function(v) paste0(v * 100, "%"), expand = c(0, 0)) +
+  scale_y_continuous(breaks = c(0, 0.25, 0.5, 0.75, 1), labels = c("0%", "25%", "50%", "75%", "100%"), expand = c(0, 0)) +
   xlab("DSE2 answer (column width = group size)") +
   ylab("Share of sleep answers") +
   guides(fill = guide_legend(nrow = 2)) +
   theme_paper +
   theme(panel.grid = element_blank())
-show_plot(g4)
+print(g4)
 
 #figure 5: heatmap of the spearman correlations between the sleep and learning-focus items
 #only the lower triangle is drawn, because the upper one repeats it
@@ -469,7 +427,7 @@ heat <- corr.sf[as.numeric(corr.sf$Item1) < (7 - as.numeric(corr.sf$Item2)), ]
 
 g5 <- ggplot(heat, aes(x = Item1, y = Item2, fill = rho)) +
   geom_tile(colour = "white", linewidth = 0.8) +
-  geom_text(aes(label = sprintf("%.2f", rho)), size = 2.8) +
+  geom_text(aes(label = format(round(rho, 2), nsmall = 2)), size = 2.8) +
   scale_fill_gradient(low = "#EEF3F8", high = "#5B8DB8", limits = c(0.4, 0.9),
                       name = "Spearman rho") +
   xlab(NULL) +
@@ -480,14 +438,14 @@ g5 <- ggplot(heat, aes(x = Item1, y = Item2, fill = rho)) +
         legend.key.width = unit(0.36, "cm"))
 # Use a single row of colour keys for compatibility across ggplot2 versions.
 g5 <- g5 + guides(fill = guide_legend(nrow = 1, title.position = "top"))
-show_plot(g5)
+print(g5)
 
 #save graphs (3.5 inches = one IEEE column)
-save_fig("Final_outputs/Figure1_likert.png", g1, width = 3.5, height = 3.3)
-save_fig("Final_outputs/Figure2_lollipop_programs.png", g2, width = 3.5, height = 2.2)
-save_fig("Final_outputs/Figure3_lollipop_spearman.png", g3, width = 3.5, height = 2.9)
-save_fig("Final_outputs/Figure4_mosaic.png", g4, width = 3.5, height = 2.9)
-save_fig("Final_outputs/Figure5_heatmap.png", g5, width = 3.5, height = 2.5)
+ggsave("Final_outputs/Figure1_likert.png", g1, width = 3.5, height = 3.3, dpi = 300)
+ggsave("Final_outputs/Figure2_lollipop_programs.png", g2, width = 3.5, height = 2.2, dpi = 300)
+ggsave("Final_outputs/Figure3_lollipop_spearman.png", g3, width = 3.5, height = 2.9, dpi = 300)
+ggsave("Final_outputs/Figure4_mosaic.png", g4, width = 3.5, height = 2.9, dpi = 300)
+ggsave("Final_outputs/Figure5_heatmap.png", g5, width = 3.5, height = 2.5, dpi = 300)
 
 
 #STEP 9: graphical abstract (one picture that summarises the project)
@@ -499,7 +457,8 @@ ga <- data.frame(group = likert.labels[groups$DSE2_answer],
 ga$x <- c(5.25, 6.45, 7.65)
 ga$fill <- c("#E3E3E3", "#B9D3E6", "#5B8DB8")
 dark <- "#2F5D86"
-beh.range <- sprintf("%.2f to %.2f", min(beh$rho_SQ1, beh$rho_SQ2), max(beh$rho_SQ1, beh$rho_SQ2))
+beh.range <- paste(format(round(min(beh$rho_SQ1, beh$rho_SQ2), 2), nsmall = 2), "to",
+                   format(round(max(beh$rho_SQ1, beh$rho_SQ2), 2), nsmall = 2))
 
 g6 <- ggplot() +
   #title band
@@ -550,17 +509,16 @@ g6 <- ggplot() +
   scale_y_continuous(limits = c(-3, 122), expand = c(0, 0)) +
   theme_void() +
   theme(plot.background = element_rect(fill = "white", colour = NA))
-show_plot(g6)
+print(g6)
 
-save_fig("Final_outputs/Graphical_abstract.png", g6, width = 11, height = 4.8)
+ggsave("Final_outputs/Graphical_abstract.png", g6, width = 11, height = 4.8, dpi = 300)
 
 
 #STEP 10: vector (PDF) versions of the figures for the LaTeX report
 #the IEEE recommends vector graphics for charts, so they stay sharp when zoomed or printed
-#cairo_pdf embeds the fonts; save_fig uses the normal pdf device if cairo does not work
-save_fig("Final_outputs/Figure1_likert.pdf", g1, width = 3.5, height = 3.3)
-save_fig("Final_outputs/Figure2_lollipop_programs.pdf", g2, width = 3.5, height = 2.2)
-save_fig("Final_outputs/Figure3_lollipop_spearman.pdf", g3, width = 3.5, height = 2.9)
-save_fig("Final_outputs/Figure4_mosaic.pdf", g4, width = 3.5, height = 2.9)
-save_fig("Final_outputs/Figure5_heatmap.pdf", g5, width = 3.5, height = 2.5)
-save_fig("Final_outputs/Graphical_abstract.pdf", g6, width = 11, height = 4.8)
+ggsave("Final_outputs/Figure1_likert.pdf", g1, width = 3.5, height = 3.3, dpi = 300)
+ggsave("Final_outputs/Figure2_lollipop_programs.pdf", g2, width = 3.5, height = 2.2, dpi = 300)
+ggsave("Final_outputs/Figure3_lollipop_spearman.pdf", g3, width = 3.5, height = 2.9, dpi = 300)
+ggsave("Final_outputs/Figure4_mosaic.pdf", g4, width = 3.5, height = 2.9, dpi = 300)
+ggsave("Final_outputs/Figure5_heatmap.pdf", g5, width = 3.5, height = 2.5, dpi = 300)
+ggsave("Final_outputs/Graphical_abstract.pdf", g6, width = 11, height = 4.8, dpi = 300)
